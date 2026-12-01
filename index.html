@@ -41,6 +41,20 @@ select,input[type=search],input[type=text]{font:inherit;color:var(--fg);backgrou
 .st.big .s{font-size:42px;margin:0 3px}
 #dst{margin-top:10px}.rv{color:var(--mut);font-size:14px;margin-top:2px}
 .au{font-size:11.5px;line-height:1.2;text-align:center;color:var(--mut);opacity:.85;margin-top:1px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#grid.case{grid-template-columns:repeat(3,1fr);gap:0;border:14px solid #6f4526;border-top-width:20px;border-bottom-width:22px;border-image:linear-gradient(90deg,#6f4526,#a26a3b 50%,#6f4526) 1;background:linear-gradient(#1b1009,#2b1a0e);box-shadow:inset 0 0 40px #000c,0 10px 26px #0005;margin-bottom:8px}
+@media(min-width:600px){#grid.case{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:820px){#grid.case{grid-template-columns:repeat(5,1fr)}}
+.case .bk,.case .fill{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:22px 7px 0;background:radial-gradient(120% 60% at 50% 82%,#ffcf7a24,transparent 70%)}
+.case .bk::before,.case .fill::before{content:"";position:absolute;left:0;right:0;top:4px;height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 14'%3E%3Cpath d='M0 2Q12.5 12 25 2Q37.5 12 50 2' fill='none' stroke='%23463021' stroke-width='1'/%3E%3Ccircle cx='12.5' cy='7' r='5' fill='%23ffd98a' fill-opacity='.25'/%3E%3Ccircle cx='12.5' cy='7' r='1.9' fill='%23fff0c2'/%3E%3Ccircle cx='37.5' cy='7' r='5' fill='%23ffd98a' fill-opacity='.25'/%3E%3Ccircle cx='37.5' cy='7' r='1.9' fill='%23fff0c2'/%3E%3C/svg%3E") repeat-x;background-size:50% 14px}
+@keyframes tw{50%{opacity:.65}}
+@media(prefers-reduced-motion:no-preference){.case .bk::before{animation:tw 3.5s ease-in-out infinite}.case .bk:nth-child(even)::before{animation-delay:-1.7s}}
+.case .cv{border-radius:3px;box-shadow:0 4px 10px #000b}
+.case .st,.case .fpl{margin:0 -7px;height:28px;align-items:center;background:linear-gradient(#b8814b,#94603a 55%,#6f4526);box-shadow:inset 0 1px 0 #e2b27d,0 3px 6px #0008}
+.case .s{font-size:17px;padding:0;margin:0 .5px;color:#0000004d}
+.case .s b{top:0;color:#ffd75e}
+.case .tt,.case .au{display:none}
+.fill .fcv{aspect-ratio:2/3}
+.case .empty{color:#d9c3a5;padding:60px 10px}
 .tt{font-size:12.5px;line-height:1.25;text-align:center;color:var(--mut);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .empty{grid-column:1/-1;color:var(--mut);text-align:center;padding:40px 10px}
 #fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:var(--accfg);font-size:32px;box-shadow:0 4px 14px #0005;cursor:pointer}
@@ -93,7 +107,7 @@ footer{margin-top:34px;display:flex;gap:8px;justify-content:center}
 <div class="flt"><select id="shf" aria-label="Estantería"></select><select id="tgf" aria-label="Etiqueta"></select></div>
 <div id="shact"></div>
 <main class="shelves" id="shelves"></main>
-<main class="grid" id="grid"></main>
+<main class="grid case" id="grid"></main>
 <footer>
   <button class="btn sec" id="exp">Guardar copia</button>
   <button class="btn sec" id="imp">Restaurar copia</button>
@@ -115,8 +129,17 @@ footer{margin-top:34px;display:flex;gap:8px;justify-content:center}
 </dialog>
 
 <dialog id="det"><div id="dc"></div></dialog>
+<dialog id="ex"><div style="text-align:center">
+  <h2 style="font:700 20px/1.2 'Iowan Old Style',Georgia,serif;margin:0 0 12px">Guardar copia</h2>
+  <div class="row" style="flex-direction:column;gap:10px">
+    <button class="btn" id="exc">Hoja de cálculo (.csv)</button>
+    <div style="color:var(--mut);font-size:13px;margin-top:-4px">Se abre en Excel o Google Sheets. Guarda título, autor, estado, año, nota, estantería, etiquetas y portada.</div>
+    <button class="btn sec" id="exj">Copia completa con mis fotos</button>
+    <div id="exn" style="color:var(--mut);font-size:13px;margin-top:-4px"></div>
+    <button class="btn sec" id="exx">Cancelar</button>
+  </div></div></dialog>
 <input type="file" id="file" accept="image/*" hidden>
-<input type="file" id="fimp" accept="application/json" hidden>
+<input type="file" id="fimp" hidden>
 
 <script>
 const KEY='mis_libros_v1',CY=new Date().getFullYear(),ST={leido:'Leído',leyendo:'Leyendo',quiero:'Quiero leer'};
@@ -166,15 +189,22 @@ function renderShelves(){
   h+='<div class="fd new" onclick="newShelf()"><div class="stack">+</div><div class="fl">Nueva estantería</div></div>';
   $('#shelves').innerHTML=h;
 }
+function fillRows(){const G=$('#grid');G.querySelectorAll('.fill').forEach(x=>x.remove());const n=G.querySelectorAll('.bk').length;if(!n)return;const c=getComputedStyle(G).gridTemplateColumns.split(' ').length,m=n%c;if(m)for(let i=0;i<c-m;i++)G.insertAdjacentHTML('beforeend','<div class="fill"><div class="fcv"></div><div class="fpl"></div></div>')}
+addEventListener('resize',()=>{if(view!='estantes')fillRows()});
 function afterRender(){
+  fillRows();
   const E=view=='estantes',n=shelves().length;
   if(E){$('#stats').textContent=`${books.length} libro${books.length==1?'':'s'} · ${n} estantería${n==1?'':'s'}`;renderShelves()}
   $('#shact').innerHTML=E?'':shF=='__none'?'Libros sin estantería <u onclick="moveAll()">Mover todos a una estantería</u>':shF?`Estantería «${esc(shF)}» <u onclick="renameShelf()">Renombrar</u><u onclick="delShelf()">Eliminar estantería</u>`:'';
 }
-function openShelf(i){shF=i=='none'?'__none':shelves()[i];st='todos';yr='all';tgF='';view='libros';render();scrollTo(0,0)}
+function toBooks(){if(view=='estantes')history.pushState({v:'libros'},'');view='libros';render()}
+function toShelves(){const was=view!='estantes';view='estantes';shF='';if(was&&history.state&&history.state.v=='libros')history.back();render();scrollTo(0,0)}
+history.replaceState({v:'estantes'},'');
+addEventListener('popstate',()=>{if(view!='estantes'){view='estantes';shF='';render();scrollTo(0,0)}});
+function openShelf(i){shF=i=='none'?'__none':shelves()[i];st='todos';yr='all';tgF='';toBooks();scrollTo(0,0)}
 function newShelf(){const n=(prompt('Nombre de la estantería (por ejemplo: Libros 2026)')||'').trim();if(!n)return;if(!shelves().includes(n)){shelfNames.push(n);saveSh()}render()}
 function renameShelf(){const n=(prompt('Nuevo nombre de la estantería',shF)||'').trim();if(!n||n==shF)return;books.forEach(b=>{if(b.shelf==shF)b.shelf=n});shelfNames=uniq(shelfNames.map(x=>x==shF?n:x));shF=n;save();saveSh();render()}
-function delShelf(){if(!confirm('¿Eliminar la estantería «'+shF+'»? Los libros no se borran: se quedan sin estantería.'))return;books.forEach(b=>{if(b.shelf==shF)b.shelf=''});shelfNames=shelfNames.filter(x=>x!=shF);shF='';view='estantes';save();saveSh();render()}
+function delShelf(){if(!confirm('¿Eliminar la estantería «'+shF+'»? Los libros no se borran: se quedan sin estantería.'))return;books.forEach(b=>{if(b.shelf==shF)b.shelf=''});shelfNames=shelfNames.filter(x=>x!=shF);save();saveSh();toShelves()}
 function moveAll(){const n=(prompt('¿A qué estantería los mueves? (por ejemplo: Libros 2026)')||'').trim();if(!n)return;books.forEach(b=>{if(!b.shelf)b.shelf=n});if(!shelfNames.includes(n)){shelfNames.push(n);saveSh()}shF=n;save();render()}
 function starsHtml(id,r,big){return`<div class="st${big?' big':''}" onclick="rateE(event,'${id}')">${[1,2,3,4,5].map(n=>`<span class="s" data-n="${n}"><b style="width:${r>=n?100:r>=n-.5?50:0}%">★</b>★</span>`).join('')}</div>`+(big?`<div class="rv">${r?String(r).replace('.',',')+' de 5':'Sin puntuar'}</div>`:'')}
 function rateE(e,id){const s=e.target.closest('.s');if(!s)return;const r=s.getBoundingClientRect(),n=+s.dataset.n;rate(id,(e.clientX-r.left)<r.width/2?n-.5:n)}
@@ -339,14 +369,64 @@ $('#chips').onclick=e=>{if(e.target.dataset.s){st=e.target.dataset.s;render()}};
 $('#year').onchange=e=>{yr=e.target.value=='all'?'all':+e.target.value;render()};
 $('#shf').onchange=e=>{shF=e.target.value;render()};
 $('#tgf').onchange=e=>{tgF=e.target.value;render()};
-$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({books,shelves:shelfNames})],{type:'application/json'}));a.download='mis-libros-copia.json';a.click()};
+const csvEsc=v=>{v=String(v==null?'':v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const nzs=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const nphotos=()=>books.filter(b=>(b.cover||'').startsWith('data:')).length;
+function toCSV(){
+  const H=['Título','Autor','Estado','Año','Puntuación','Estantería','Etiquetas','Portada'];
+  const rows=books.map(b=>{const c=(b.cover||'').startsWith('data:')?'':(b.cover||'');return[b.title,b.author,ST[b.status],b.status=='leido'?b.year:'',b.rating?String(b.rating).replace('.',','):'',b.shelf,b.tags.join(', '),c]});
+  return'\ufeff'+[H,...rows].map(r=>r.map(csvEsc).join(';')).join('\r\n');
+}
+function parseCSV(t){
+  t=t.replace(/^\ufeff/,'');
+  const f=t.split(/\r?\n/)[0],dl=f.split(';').length>=f.split(',').length?';':',';
+  const rows=[];let r=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch=='"')q=true;
+    else if(ch==dl){r.push(c);c=''}
+    else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';rows.push(r);r=[]}
+    else c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function fromCSV(t){
+  const rows=parseCSV(t);if(rows.length<2)throw 0;
+  const h=rows[0].map(nzs),ix=n=>h.indexOf(n),iT=ix('titulo');if(iT<0)throw 0;
+  const rev={};Object.keys(ST).forEach(k=>rev[nzs(ST[k])]=k);
+  const g=(r,n)=>{const i=ix(n);return i<0?'':(r[i]||'').trim()};
+  return rows.slice(1).filter(r=>(r[iT]||'').trim()).map((r,i)=>({
+    id:Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,5),
+    title:r[iT].trim(),author:g(r,'autor'),status:rev[nzs(g(r,'estado'))]||'leido',year:+g(r,'ano')||CY,
+    rating:Math.min(5,Math.max(0,Math.round((parseFloat(g(r,'puntuacion').replace(',','.'))||0)*2)/2)),
+    shelf:g(r,'estanteria'),tags:g(r,'etiquetas').split(',').map(x=>x.trim()).filter(Boolean),cover:g(r,'portada')}));
+}
+async function saveFile(name,blob){
+  const f=new File([blob],name,{type:blob.type});
+  if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:name});return}catch(e){if(e&&e.name=='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+const dstr=()=>new Date().toISOString().slice(0,10);
+$('#exp').onclick=()=>{const n=nphotos();$('#exn').textContent=n?`${n} portada${n==1?'':'s'} ${n==1?'es una foto tuya y no entra':'son fotos tuyas y no entran'} en la hoja de cálculo; si quieres guardarlas, usa la copia completa.`:'';$('#ex').showModal()};
+$('#exx').onclick=()=>$('#ex').close();
+$('#exc').onclick=()=>{$('#ex').close();saveFile('mis-libros-'+dstr()+'.csv',new Blob([toCSV()],{type:'text/csv'}))};
+$('#exj').onclick=()=>{$('#ex').close();saveFile('mis-libros-'+dstr()+'.json',new Blob([JSON.stringify({books,shelves:shelfNames})],{type:'application/json'}))};
 $('#imp').onclick=()=>$('#fimp').click();
 $('#fimp').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
-  f.text().then(t=>{let d=JSON.parse(t),sh=[];if(!Array.isArray(d)){sh=d.shelves||[];d=d.books}if(!Array.isArray(d))throw 0;if(confirm('Esto reemplaza tus libros actuales por los de la copia. ¿Continuar?')){books=d;shelfNames=sh;saveSh();norm();save();render()}}).catch(()=>alert('El archivo no es una copia válida.'));
+  f.text().then(t=>{
+    let d,sh=[],csv=false;
+    if(t.replace(/^\ufeff/,'').trim()[0]=='{'||t.trim()[0]=='['){d=JSON.parse(t);if(!Array.isArray(d)){sh=d.shelves||[];d=d.books}if(!Array.isArray(d))throw 0}
+    else{d=fromCSV(t);csv=true}
+    if(!confirm(csv?'Esto reemplaza tus libros actuales por los de la hoja. Las portadas que subiste con tus fotos se conservan en los libros que ya existen. ¿Continuar?':'Esto reemplaza tus libros actuales por los de la copia. ¿Continuar?'))return;
+    if(csv){const old=new Map(books.filter(b=>(b.cover||'').startsWith('data:')).map(b=>[nzs(b.title+' '+b.author),b.cover]));d.forEach(b=>{if(!b.cover){const c=old.get(nzs(b.title+' '+b.author));if(c)b.cover=c}})}
+    books=d;shelfNames=sh;saveSh();norm();save();render();
+  }).catch(()=>alert('El archivo no es una copia válida.'));
   e.target.value='';
 };
-$('#tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v=='libros'&&view!='libros')shF='';view=v;render()};
+$('#tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v=='estantes')toShelves();else{if(view!='libros')shF='';toBooks()}};
 (function(){
   const G=$('#grid');let t=0,sx=0,sy=0,px=0,py=0,drag=null,gh=null,raf=0;
   const mv=(x,y)=>{px=x;py=y;if(gh){gh.style.left=(x-gh.offsetWidth/2)+'px';gh.style.top=(y-gh.offsetHeight/2)+'px'}chk()};
